@@ -1,14 +1,17 @@
 (() => {
 const { USE_CASES, TIER_ORDER, TIERS } = window.PROCESSOR_DATA;
 const { sprite, hydrateSprites } = window.Sprites;
-// Loaded lazily (and started early) so the rest of the site still works if the 3D CDN is unreachable.
+// Started early; if Three.js can't load, the rest of the site still works.
+const GAME_COPY = window.LevelUpGame.COPY;
 const gameModule = window.LevelUpGame.load().catch(err => { console.error('3D game failed to load', err); return null; });
 
 const IDLE_MS = 60_000;
+const IDLE_MS_END = 90_000;   // longer on the end screen so shoppers can scan the QR code
 const TUTORIAL_MS = 5_000;
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const state = {
   screen: 'landing',
@@ -73,18 +76,22 @@ const enter = {
       state.game = mod.createGame($('#gameRoot'), { onEnd });
     } catch (err) {
       console.error(err);
-      onEnd({ upgrades: ['Increased frame rate', 'AI Upscaling', 'Reduced lag'], timeSec: 0, crashes: 0 });
+      onEnd({ upgrades: GAME_COPY.upgrades.map(u => u.title), timeSec: 0, crashes: 0, frames: {} });
     }
   },
 
   gameover() {
-    const r = state.results || { upgrades: [], timeSec: 0, crashes: 0 };
+    const r = state.results || { upgrades: GAME_COPY.upgrades.map(u => u.title), timeSec: 0, crashes: 0, frames: {} };
+    const f = r.frames || {};
+    // Before/after stills captured during the run (hidden if either is missing)
+    $('#shots').hidden = !(f.before && f.after);
+    if (f.before && f.after) { $('#shotBefore').src = f.before; $('#shotAfter').src = f.after; }
     $('#upgradeList').innerHTML = r.upgrades.map((u, i) => `
       <div class="hex upgrade-item" style="--i:${i}">
-        <span data-sprite="coin"></span><span>${u}</span>
+        <span data-sprite="coin"></span><span>${esc(u)}</span>
       </div>`).join('');
     hydrateSprites($('#upgradeList'));
-    $('#gameStats').textContent = `Time ${r.timeSec}s · Crashes ${r.crashes}`;
+    $('#gameStats').textContent = r.timeSec ? `Time ${r.timeSec}s · Crashes ${r.crashes}` : '';
   },
 
   placeholder({ mode = 'work' }) {
@@ -97,6 +104,7 @@ const enter = {
   rec: renderRec,
   compare: renderCompare,
   end: renderEnd,
+  match: renderMatch,
 };
 
 /* ---------- Game select ---------- */
@@ -154,13 +162,41 @@ function renderCompare() {
   $('#cmpRivalImg').src = c.competitorImage;
   $('#cmpRivalName').textContent = c.competitorName;
   $('#cmpRows').innerHTML = c.rows.map((r, i) => `
-    <div class="hex cmp-row" style="--i:${i}">
-      <span class="cmp-val cmp-val--intel ${r.winner === 'intel' ? 'is-win' : ''}">${r.intel}</span>
-      <span class="cmp-label">${r.label}</span>
-      <span class="cmp-val cmp-val--rival ${r.winner === 'competitor' ? 'is-win' : ''}">${r.competitor}</span>
+    <div class="hex cmp-row is-${r.winner === 'intel' || r.winner === 'competitor' ? r.winner : 'tie'}" style="--i:${i}">
+      <span class="cmp-val cmp-val--intel ${r.winner === 'intel' ? 'is-win' : ''}">${esc(r.intel)}</span>
+      <span class="cmp-label">${esc(r.label)}${r.winner === 'tie' ? '<em class="tie-pill">Tie</em>' : ''}</span>
+      <span class="cmp-val cmp-val--rival ${r.winner === 'competitor' ? 'is-win' : ''}">${esc(r.competitor)}</span>
     </div>`).join('');
+  // Calculated from the data in processors.js
   const wins = c.rows.filter(r => r.winner === 'intel').length;
-  $('#cmpVerdict').innerHTML = `Intel wins <strong class="gold">${wins} of ${c.rows.length}</strong> categories that matter to you.`;
+  const ties = c.rows.filter(r => r.winner === 'tie').length;
+  $('#cmpVerdict').innerHTML = `Intel wins <strong class="gold">${wins} of ${c.rows.length}</strong> categories that matter to you`
+    + (ties ? ` <span class="dim">(${ties} tied)</span>.` : '.');
+}
+
+/* ---------- Why-this-fits bullets (highest-tier picks first) ---------- */
+function whyBullets(picks, max = 3) {
+  return USE_CASES.filter(u => picks.has(u.id) && u.why)
+    .sort((a, b) => TIER_ORDER.indexOf(b.tier) - TIER_ORDER.indexOf(a.tier))
+    .slice(0, max)
+    .map(u => `<li><strong>${esc(u.label)}:</strong> ${esc(u.why)}</li>`).join('');
+}
+
+/* ---------- QR code (vendored js/vendor/qrcode.js, no network) ---------- */
+function matchUrl() {
+  const base = location.href.split('#')[0];
+  const picks = USE_CASES.filter(u => state.picks.has(u.id)).map(u => u.id).join(',');
+  return `${base}#match=${encodeURIComponent(state.tier)}&picks=${encodeURIComponent(picks)}`;
+}
+function qrSvg(text) {
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  const n = qr.getModuleCount();
+  let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+  return `<svg viewBox="-4 -4 ${n + 8} ${n + 8}" shape-rendering="crispEdges" role="img" aria-label="QR code linking to your AI PC match">
+    <rect x="-4" y="-4" width="${n + 8}" height="${n + 8}" fill="#fff"/><path d="${d}" fill="#030814"/></svg>`;
 }
 
 /* ---------- End ---------- */
@@ -168,6 +204,26 @@ function renderEnd() {
   const t = currentTier();
   $('#endImg').src = t.image;
   $('#endName').textContent = t.name;
+  $('#endWhy').innerHTML = whyBullets(state.picks);
+  try { $('#qrBox').innerHTML = qrSvg(matchUrl()); }
+  catch (err) { console.error('QR failed', err); $('#qrBox').closest('.qr-col').hidden = true; }
+}
+
+/* ---------- Phone page opened from the QR code ---------- */
+function renderMatch() {
+  const t = currentTier();
+  $('#mImg').src = t.image;
+  $('#mImg').alt = t.name;
+  $('#mName').textContent = t.name;
+  $('#mTagline').textContent = t.tagline;
+  const why = whyBullets(state.picks, 6);
+  $('#mWhy').innerHTML = why;
+  $('#mWhy').closest('.why-panel').hidden = !why;
+  $('#mSpecs').innerHTML = t.specs.map((s, i) => `
+    <div class="hex spec" style="--i:${i}">
+      <span class="spec-value">${esc(s.value)}</span>
+      <span class="spec-label">${esc(s.label)}</span>
+    </div>`).join('');
 }
 
 /* ---------- Events ---------- */
@@ -206,9 +262,9 @@ let lastInput = Date.now();
 ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev =>
   window.addEventListener(ev, () => { lastInput = Date.now(); }, { passive: true, capture: true }));
 setInterval(() => {
-  const busy = state.screen === 'landing' || state.screen === 'tutorial' || state.screen === 'game';
+  const busy = state.screen === 'landing' || state.screen === 'tutorial' || state.screen === 'game' || state.screen === 'match';
   if (busy) { lastInput = Date.now(); return; }
-  if (Date.now() - lastInput > IDLE_MS) go('landing');
+  if (Date.now() - lastInput > (state.screen === 'end' ? IDLE_MS_END : IDLE_MS)) go('landing');
 }, 1000);
 
 document.addEventListener('contextmenu', e => e.preventDefault());
@@ -231,12 +287,22 @@ buildFloaters();
 hydrateSprites();
 renderSelect();
 
+/* ---------- Phone link from the QR code: #match=top&picks=gaming,creation ---------- */
+const params = new URLSearchParams(location.hash.slice(1));
+if (params.has('match')) {
+  document.body.classList.add('is-phone');
+  state.tier = TIERS[params.get('match')] ? params.get('match') : null;
+  (params.get('picks') || '').split(',').filter(id => USE_CASES.some(u => u.id === id)).forEach(id => state.picks.add(id));
+  if (!state.tier) state.tier = recommendTier(state.picks);
+  go('match');
+}
+
 /* ---------- Dev shortcut: open any screen directly, e.g. index.html#quiz ---------- */
 const devScreen = location.hash.slice(1).split('&')[0];
-if (devScreen && $(`#screen-${devScreen}`)) {
+if (!params.has('match') && devScreen && $(`#screen-${devScreen}`)) {
   state.played.add('gaming');
   if (['rec', 'compare', 'end'].includes(devScreen)) {
-    state.picks.add('gaming');
+    state.picks.add('gaming'); state.picks.add('work'); state.picks.add('browsing');
     state.tier = recommendTier(state.picks);
   }
   go(devScreen);

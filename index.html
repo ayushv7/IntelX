@@ -6,10 +6,23 @@
   <meta name="theme-color" content="#030814">
   <link rel="icon" href="assets/chip.svg" type="image/svg+xml">
   <title>Level Up — The AI PC Quest</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <script>
+    /* Three.js is vendored in js/vendor/three. Browsers refuse to load ES modules from
+       file:// URLs, so only when index.html is opened by double-click do we fall back
+       to the identical files on the jsDelivr CDN. Hosted (GitHub Pages / local server)
+       the site makes no third-party requests. */
+    (function () {
+      var base = location.protocol === 'file:' ? 'https://cdn.jsdelivr.net/npm/three@0.170.0/' : 'js/vendor/three/';
+      var map = document.createElement('script');
+      map.type = 'importmap';
+      map.textContent = JSON.stringify({ imports: {
+        'three': new URL(base + 'build/three.module.min.js', location.href).href,
+        'three/addons/': new URL(base + 'examples/jsm/', location.href).href
+      } });
+      document.currentScript.after(map);
+    })();
+  </script>
 </head>
 <body>
   <div class="bg-grid" aria-hidden="true"></div>
@@ -77,10 +90,16 @@
     <section class="screen" id="screen-gameover" data-font="pixel">
       <div class="stack stack--center">
         <h2 class="title-pixel title-pixel--md">GAME OVER</h2>
-        <p class="lead-pixel">You levelled up to an <span class="hi">AI PC!</span></p>
+        <div class="shots" id="shots">
+          <figure class="hex shot shot--before"><img id="shotBefore" alt="The game on a normal PC"><figcaption>NORMAL PC</figcaption></figure>
+          <span class="shots-arrow" aria-hidden="true">&#9654;</span>
+          <figure class="hex shot shot--after"><img id="shotAfter" alt="The game on an Intel AI PC"><figcaption>INTEL AI PC</figcaption></figure>
+        </div>
         <div class="upgrade-list" id="upgradeList"></div>
+        <p class="npu-line">Intel AI PCs combine a <span class="hi">CPU</span>, <span class="hi">GPU</span> and <span class="hi">NPU</span> (a dedicated AI engine), so AI features run fast and efficiently.</p>
         <p class="stats-pixel" id="gameStats"></p>
         <button class="hex hex-btn hex-btn--lg" data-go="select">CONTINUE &#9654;</button>
+        <p class="footnote">Simulated demonstration. Feature availability depends on the processor and game support.</p>
       </div>
     </section>
 
@@ -151,29 +170,46 @@
     <section class="screen" id="screen-end" data-font="modern">
       <div class="stack stack--center">
         <h2 class="headline headline--xl">Thank you for shopping with us!</h2>
-        <div class="hex hex-panel next-step">
-          <p class="eyebrow">Your next step</p>
-          <p class="next-step-text">Show this screen to a store associate to see your recommended PC</p>
-          <div class="next-step-chip">
-            <img id="endImg" alt="">
-            <strong id="endName"></strong>
+        <div class="hex hex-panel end-card">
+          <div class="qr-col">
+            <div class="qr-box" id="qrBox"></div>
+            <p class="qr-caption">Scan to save your match</p>
+          </div>
+          <div class="match-col">
+            <p class="eyebrow">Your AI PC match</p>
+            <div class="next-step-chip">
+              <img id="endImg" alt="">
+              <strong id="endName"></strong>
+            </div>
+            <ul class="why-list" id="endWhy"></ul>
           </div>
         </div>
+        <p class="next-step-text">Show this screen to a store associate to see your recommended PC</p>
         <button class="hex hex-btn hex-btn--ghost" data-go="landing">Start over</button>
+      </div>
+    </section>
+
+    <!-- PHONE: opened from the QR code (index.html#match=top&picks=gaming,creation) -->
+    <section class="screen screen--match" id="screen-match" data-font="modern">
+      <div class="stack stack--center stack--tight match-page">
+        <p class="eyebrow">Level Up · Your AI PC match</p>
+        <img class="rec-chip" id="mImg" alt="">
+        <h1 class="headline" id="mName"></h1>
+        <p class="lead" id="mTagline"></p>
+        <div class="hex hex-panel why-panel">
+          <p class="eyebrow">Why it fits you</p>
+          <ul class="why-list" id="mWhy"></ul>
+        </div>
+        <div class="spec-grid" id="mSpecs"></div>
+        <div class="hex hex-panel callout">
+          <p>Ask a store associate for laptops with this processor.</p>
+        </div>
       </div>
     </section>
 
   </main>
 
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-      }
-    }
-  </script>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
+  <script src="js/vendor/qrcode.js"></script>
   <script src="js/processors.js"></script>
   <script src="js/sprites.js"></script>
   <script src="js/game.js"></script>

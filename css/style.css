@@ -2,6 +2,16 @@
    LEVEL UP — design system
    One set of tokens drives every screen. Change it here, not per screen.
    ===================================================================== */
+/* Self-hosted fonts (SIL Open Font License, see assets/fonts/) */
+@font-face {
+  font-family: 'Press Start 2P'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../assets/fonts/press-start-2p-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Space Grotesk'; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url('../assets/fonts/space-grotesk-latin.woff2') format('woff2');
+}
+
 :root {
   /* Colour */
   --c-bg:        #030814;
@@ -271,15 +281,32 @@ img { -webkit-user-drag: none; }
 #gameRoot { position: absolute; inset: 0; }
 
 /* ---------- Game over ---------- */
-.upgrade-list { display: flex; flex-direction: column; gap: var(--sp-2); width: min(560px, 92vw); }
-.upgrade-item {
-  --hex-cut: 18px; --glow: transparent;
-  display: flex; align-items: center; gap: var(--sp-3);
-  padding: var(--sp-3) calc(var(--hex-cut) + var(--sp-3));
-  font-size: clamp(.6rem, 1.1vw, .85rem); text-align: left;
-  animation: pop-in var(--t-med) var(--ease-bounce) both; animation-delay: calc(var(--i) * .18s + .3s);
+#screen-gameover .stack { gap: var(--sp-3); }
+.shots { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); width: min(900px, 96vw); }
+.shot {
+  --hex-cut: 22px; --glow: transparent; margin: 0;
+  flex: 1 1 0; max-width: min(400px, 46vh); padding: 10px calc(var(--hex-cut) - 4px) 12px;
+  display: flex; flex-direction: column; gap: 10px; align-items: center;
+  animation: pop-in var(--t-med) var(--ease-bounce) both;
 }
-.upgrade-item [data-sprite] { width: 24px; height: 24px; flex: none; }
+.shot img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; clip-path: var(--hex-path); background: var(--c-bg); }
+.shot figcaption { font-size: clamp(.55rem, .9vw, .72rem); color: var(--c-muted); }
+.shot--before img { image-rendering: pixelated; filter: saturate(.75) brightness(.9); }
+.shot--after { --edge: var(--c-accent); --glow: var(--glow-gold); animation-delay: .25s; }
+.shot--after figcaption { color: var(--c-accent); }
+.shots-arrow { color: var(--c-accent); font-size: 1.2rem; text-shadow: 0 0 10px var(--glow-gold); flex: none; }
+
+.upgrade-list { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); width: min(900px, 96vw); }
+.upgrade-item {
+  --hex-cut: 14px; --glow: transparent;
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px calc(var(--hex-cut) + 12px);
+  font-size: clamp(.55rem, .9vw, .72rem); text-align: left;
+  animation: pop-in var(--t-med) var(--ease-bounce) both; animation-delay: calc(var(--i) * .15s + .4s);
+}
+.upgrade-item [data-sprite] { width: 20px; height: 20px; flex: none; }
+.npu-line { margin: 0; max-width: 46em; font-size: clamp(.58rem, .95vw, .78rem); line-height: 2; color: var(--c-text); }
+.footnote { margin: 0; font-family: var(--font-ui); font-size: .8rem; color: var(--c-muted); opacity: .8; }
 
 /* ---------- Placeholder ---------- */
 .placeholder-panel { width: min(640px, 92vw); display: flex; flex-direction: column; gap: var(--sp-4); align-items: center; --hex-cut: 40px; }
@@ -342,10 +369,49 @@ img { -webkit-user-drag: none; }
 .cmp-val.is-win::after { content: ""; width: 10px; height: 10px; background: var(--c-accent); transform: rotate(45deg); box-shadow: 0 0 10px var(--glow-gold); }
 
 /* ---------- End ---------- */
-.next-step { --hex-cut: 40px; width: min(760px, 94vw); display: flex; flex-direction: column; gap: var(--sp-3); align-items: center; }
-.next-step-text { margin: 0; font-size: clamp(1.1rem, 1.9vw, 1.45rem); line-height: 1.45; }
-.next-step-chip { display: flex; align-items: center; gap: var(--sp-3); color: var(--c-accent); font-size: clamp(1.1rem, 2vw, 1.5rem); }
-.next-step-chip img { width: 52px; height: 52px; image-rendering: pixelated; }
+.end-card {
+  --hex-cut: 44px; width: min(900px, 94vw);
+  display: grid; grid-template-columns: auto 1fr; gap: var(--sp-5); align-items: center; text-align: left;
+}
+.qr-col { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
+.qr-box { width: clamp(150px, 15vw, 200px); aspect-ratio: 1; padding: 0; background: #fff; border-radius: 6px; box-shadow: 0 0 0 3px var(--c-blue), 0 0 22px var(--glow-c); }
+.qr-box svg { display: block; width: 100%; height: 100%; border-radius: 6px; }
+.qr-caption { margin: 0; font-weight: 600; color: var(--c-blue-hi); font-size: .95rem; }
+.match-col { display: flex; flex-direction: column; gap: var(--sp-2); }
+.next-step-text { margin: 0; font-size: clamp(1.05rem, 1.7vw, 1.35rem); line-height: 1.45; max-width: 36em; }
+.next-step-chip { display: flex; align-items: center; gap: var(--sp-3); color: var(--c-accent); font-size: clamp(1.15rem, 2vw, 1.55rem); line-height: 1.25; }
+.next-step-chip img { width: 52px; height: 52px; image-rendering: pixelated; flex: none; }
+.why-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.why-list li { position: relative; padding-left: 22px; font-size: clamp(.95rem, 1.25vw, 1.05rem); line-height: 1.45; color: var(--c-muted); }
+.why-list li strong { color: var(--c-text); font-weight: 600; }
+.why-list li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 9px; height: 9px; background: var(--c-blue-hi); transform: rotate(45deg); box-shadow: 0 0 8px var(--glow-c); }
+
+/* ---------- Phone match page (opened from the QR code) ---------- */
+body.is-phone #fullscreenBtn { display: none; }
+body.is-phone, body.is-phone #app { overflow: auto; }
+.screen--match { align-items: flex-start; }
+.match-page { max-width: 640px; padding-bottom: var(--sp-5); }
+.match-page .spec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+.why-panel { width: 100%; display: flex; flex-direction: column; gap: var(--sp-3); align-items: flex-start; }
+.callout { --edge: var(--c-accent); --glow: var(--glow-gold); width: 100%; }
+.callout p { margin: 0; font-weight: 600; font-size: 1.1rem; color: var(--c-accent); line-height: 1.4; }
+
+/* ---------- Comparison: ties / competitor wins ---------- */
+.cmp-label { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; }
+.tie-pill { font-style: normal; font-size: .7rem; letter-spacing: .12em; color: var(--c-text); padding: 2px 10px; border: 1px solid rgba(214,228,255,.35); border-radius: 999px; }
+.cmp-row.is-competitor .cmp-val--intel { color: var(--c-muted); font-weight: 500; }
+.cmp-row.is-competitor { --edge: rgba(214,228,255,.3); }
+
+/* ---------- Game: upgrade wipe ---------- */
+.wipe-shot { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; clip-path: inset(0 0 0 0); }
+.wipe-shot.is-wiping { animation: wipe-clip 950ms cubic-bezier(.45, 0, .25, 1) forwards; }
+.wipe-line {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 4px; margin-left: -2px;
+  background: #fff; box-shadow: 0 0 18px 6px var(--c-blue-hi), 0 0 60px 18px var(--glow-c);
+}
+.wipe-line.is-wiping { animation: wipe-line 950ms cubic-bezier(.45, 0, .25, 1) forwards; }
+@keyframes wipe-clip { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
+@keyframes wipe-line { from { left: 0; opacity: 1; } 92% { opacity: 1; } to { left: 100%; opacity: 0; } }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 760px) {
@@ -358,8 +424,13 @@ img { -webkit-user-drag: none; }
   .cmp-row { grid-template-columns: 1fr 1fr; row-gap: 4px; }
   .cmp-label { grid-column: 1 / -1; }
   .hex-btn--choice { --hex-cut: 24px; min-height: 76px; }
+  .end-card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .shots { flex-direction: column; }
+  .shots-arrow { transform: rotate(90deg); }
 }
 @media (max-height: 760px) and (min-width: 761px) {
+  #screen-gameover .title-pixel--md { font-size: clamp(1.3rem, 3.4vw, 2.2rem); }
+  #screen-gameover .stack { gap: var(--sp-2); }
   .screen { padding-top: var(--sp-5); padding-bottom: var(--sp-4); }
   .stack { gap: var(--sp-3); }
   .hex-btn { min-height: 56px; }

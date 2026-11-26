@@ -9,14 +9,21 @@
        winner: "intel" | "competitor" | "tie"
    ===================================================================== */
 
-/* Quiz options → which tier each one points to. Highest tier wins. */
+/* Quiz options → which tier each one points to. Highest tier wins.
+   why: one short line shown as a "why this fits you" bullet (kiosk end screen + phone page). */
 const USE_CASES = [
-  { id: 'studying',      label: 'Studying',          tier: 'mid'   },
-  { id: 'work',          label: 'Work',              tier: 'mid'   },
-  { id: 'entertainment', label: 'Entertainment',     tier: 'mid'   },
-  { id: 'gaming',        label: 'Gaming',            tier: 'top'   },
-  { id: 'creation',      label: 'Content Creation',  tier: 'top'   },
-  { id: 'browsing',      label: 'Everyday Browsing', tier: 'entry' },
+  { id: 'studying',      label: 'Studying',          tier: 'mid',
+    why: 'Long battery life for full days of classes, with on-device AI for notes and research.' },
+  { id: 'work',          label: 'Work',              tier: 'mid',
+    why: 'Smooth multitasking, plus AI video-call effects like background blur that run on the NPU.' },
+  { id: 'entertainment', label: 'Entertainment',     tier: 'mid',
+    why: 'Crisp, efficient streaming and video playback with built-in Intel graphics.' },
+  { id: 'gaming',        label: 'Gaming',            tier: 'top',
+    why: 'Intel Arc graphics with XeSS AI upscaling for sharper visuals and higher frame rates.' },
+  { id: 'creation',      label: 'Content Creation',  tier: 'top',
+    why: 'CPU, GPU and NPU work together to speed up AI photo and video editing.' },
+  { id: 'browsing',      label: 'Everyday Browsing', tier: 'entry',
+    why: 'Fast, responsive everyday performance with efficient, long-lasting battery.' },
 ];
 
 /* Lowest → highest. Used to pick the "highest tier wins" result. */
